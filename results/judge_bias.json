@@ -1,0 +1,20 @@
+{
+  "spearman_length_vs_empathy": {
+    "all_replies": {"rho": 0.312, "p": 8.5e-32, "n": 1344},
+    "model_replies": {"rho": 0.079, "p": 0.0076, "n": 1152},
+    "human_replies": {"rho": 0.152, "p": 0.036, "n": 192}
+  },
+  "empathy_by_reply_length_words": {
+    "1-10": {"mean": 3.84, "n": 105},
+    "11-20": {"mean": 4.48, "n": 225},
+    "21-40": {"mean": 4.82, "n": 603},
+    "41+": {"mean": 4.82, "n": 411}
+  },
+  "share_of_replies_with_max_empathy_score": {
+    "human": 0.302,
+    "qwen2.5-0.5b/plain": 0.693, "qwen2.5-0.5b/empathic": 0.927,
+    "qwen2.5-1.5b/plain": 0.708, "qwen2.5-1.5b/empathic": 0.943,
+    "smollm2-1.7b/plain": 0.740, "smollm2-1.7b/empathic": 0.984
+  },
+  "mean_empathy_by_whether_reply_asks_question": {"no_question": 4.74, "asks_question": 4.48}
+}

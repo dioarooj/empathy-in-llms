@@ -1,0 +1,9 @@
+torch>=2.2
+transformers>=4.44
+accelerate>=0.33
+pandas>=2.0
+numpy>=1.26
+scipy>=1.11
+matplotlib>=3.8
+requests>=2.31
+tabulate>=0.9

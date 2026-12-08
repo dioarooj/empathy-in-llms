@@ -1,0 +1,8 @@
+system,anger,disgust,fear,joy,neutral,sadness,surprise
+human,6,10,5,56,67,12,36
+qwen2.5-0.5b/empathic,0,0,0,84,83,22,3
+qwen2.5-0.5b/plain,1,0,1,56,126,7,1
+qwen2.5-1.5b/empathic,0,0,4,84,87,11,6
+qwen2.5-1.5b/plain,0,1,2,68,101,15,5
+smollm2-1.7b/empathic,0,0,2,60,78,50,2
+smollm2-1.7b/plain,1,2,4,63,99,20,3

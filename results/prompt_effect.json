@@ -1,0 +1,5 @@
+{
+  "qwen2.5-0.5b": {"mean_plain": 4.63, "mean_empathic": 4.91, "diff": 0.28, "wilcoxon_p": 3.6070127816148024e-08, "n": 192},
+  "qwen2.5-1.5b": {"mean_plain": 4.70, "mean_empathic": 4.94, "diff": 0.24, "wilcoxon_p": 4.6630108979870757e-11, "n": 192},
+  "smollm2-1.7b": {"mean_plain": 4.70, "mean_empathic": 4.97, "diff": 0.27, "wilcoxon_p": 7.122372922496388e-10, "n": 192}
+}
