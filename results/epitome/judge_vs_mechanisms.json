@@ -1,0 +1,82 @@
+{
+  "n_replies": 1344,
+  "correlations": {
+    "emotional_reactions": {
+      "spearman_with_judge": 0.34,
+      "p": 9.460305609564184e-38,
+      "partial_spearman_controlling_length": 0.277,
+      "spearman_with_length": 0.282
+    },
+    "interpretations": {
+      "spearman_with_judge": -0.004,
+      "p": 0.8882126781911266,
+      "partial_spearman_controlling_length": -0.041,
+      "spearman_with_length": 0.11
+    },
+    "explorations": {
+      "spearman_with_judge": -0.148,
+      "p": 5.546797081097512e-08,
+      "partial_spearman_controlling_length": -0.07,
+      "spearman_with_length": -0.267
+    }
+  },
+  "regression_judge_empathy": {
+    "r2": 0.169,
+    "n": 1344,
+    "coefficients": {
+      "log_words": {
+        "beta": 0.219,
+        "ci": [
+          0.171,
+          0.264
+        ]
+      },
+      "emotional_reactions": {
+        "beta": 0.062,
+        "ci": [
+          0.031,
+          0.091
+        ]
+      },
+      "interpretations": {
+        "beta": -0.051,
+        "ci": [
+          -0.092,
+          -0.013
+        ]
+      },
+      "explorations": {
+        "beta": -0.04,
+        "ci": [
+          -0.078,
+          -0.003
+        ]
+      }
+    }
+  },
+  "system_ranking": {
+    "judge": {
+      "human": 7.0,
+      "qwen2.5-0.5b/empathic": 3.0,
+      "qwen2.5-0.5b/plain": 6.0,
+      "qwen2.5-1.5b/empathic": 2.0,
+      "qwen2.5-1.5b/plain": 4.5,
+      "smollm2-1.7b/empathic": 1.0,
+      "smollm2-1.7b/plain": 4.5
+    },
+    "mechanisms": {
+      "human": 3.0,
+      "qwen2.5-0.5b/empathic": 4.0,
+      "qwen2.5-0.5b/plain": 6.0,
+      "qwen2.5-1.5b/empathic": 2.0,
+      "qwen2.5-1.5b/plain": 7.0,
+      "smollm2-1.7b/empathic": 1.0,
+      "smollm2-1.7b/plain": 5.0
+    },
+    "spearman": 0.577
+  },
+  "questions": {
+    "explorations_score_if_question": 1.508,
+    "explorations_score_if_no_question": 0.008
+  }
+}
