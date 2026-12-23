@@ -1,0 +1,23 @@
+{
+  "corpus": 18585,
+  "build_seconds": {
+    "bm25_s": 0.27,
+    "tfidf_s": 0.5,
+    "dense_s": 36.77
+  },
+  "validation": {
+    "bm25": {"precision@5": 0.2272, "mrr": 0.3745, "ndcg@5": 0.2346, "valence_precision@5": 0.5896, "ms_per_query": 0.299},
+    "tfidf": {"precision@5": 0.197, "mrr": 0.3246, "ndcg@5": 0.2019, "valence_precision@5": 0.5671, "ms_per_query": 0.352},
+    "dense": {"precision@5": 0.2797, "mrr": 0.4268, "ndcg@5": 0.2868, "valence_precision@5": 0.6467, "ms_per_query": 0.745},
+    "hybrid": {"precision@5": 0.2736, "mrr": 0.4253, "ndcg@5": 0.2816, "valence_precision@5": 0.6329, "ms_per_query": 1.05},
+    "random": {"precision@5": 0.0318, "mrr": 0.0722, "ndcg@5": 0.0323}
+  },
+  "test": {
+    "bm25": {"precision@5": 0.2014, "mrr": 0.3342, "ndcg@5": 0.2067, "valence_precision@5": 0.5681, "ms_per_query": 0.302},
+    "tfidf": {"precision@5": 0.1826, "mrr": 0.3078, "ndcg@5": 0.1877, "valence_precision@5": 0.562, "ms_per_query": 0.315},
+    "dense": {"precision@5": 0.2663, "mrr": 0.4123, "ndcg@5": 0.2745, "valence_precision@5": 0.6388, "ms_per_query": 0.589},
+    "hybrid": {"precision@5": 0.2565, "mrr": 0.3975, "ndcg@5": 0.2621, "valence_precision@5": 0.6247, "ms_per_query": 1.008},
+    "random": {"precision@5": 0.031, "mrr": 0.0707, "ndcg@5": 0.0316}
+  },
+  "chosen_on_validation": "dense"
+}

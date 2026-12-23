@@ -21,6 +21,8 @@ Social robots and voice assistants increasingly use small open language models t
 6. **Measured against human empathy annotations, the human listeners are no longer last.** A model trained from scratch on 3,084 expert-annotated support replies (EPITOME, see below) scores three ways of expressing empathy. The empathic prompt mainly makes models express sympathy ("I'm so sorry to hear that"): emotional reactions rise from 0.23–0.38 to 0.53–1.32 on a 0 to 2 scale. Human listeners score lower on sympathy (0.31) but far higher on *explorations*, asking about the other person's feelings or situation (0.86, against 0.01–0.08 for plain-prompt models and 0.17–0.74 with the empathic prompt). By the sum of the three mechanisms, humans rank 3rd of 7 systems; by the LLM judge they rank last.
 7. **The judge rewards sympathy and length, not exploration.** Across 1,344 replies, judge empathy correlates with emotional reactions (Spearman 0.34, 0.28 after controlling for length) but not with interpretations (about 0) and negatively with explorations (-0.15). In a regression with all four predictors, length has the largest effect (standardised beta 0.22, 95% CI [0.17, 0.26]), and both interpretations and explorations have small negative effects. This explains finding 3: questions are how listeners explore, and the judge does not count them as empathy.
 
+8. **Retrieving what real listeners said, plus a critique-and-revise agent, closes the exploration gap, and the LLM judge scores it lower.** Showing Qwen2.5-1.5B three human replies to the most similar situations (RAG) cuts reply length by a third (32 to 22 words) and raises explorations from 0.75 to 1.06; an agent that checks each draft with the empathy-mechanism model and revises it raises them to 1.25, above the human listeners (0.89). The LLM judge moves the other way (4.94 to 4.80). Random human examples work almost as well as retrieved ones, so most of the gain comes from seeing how people reply, not from finding the closest situation. Details in [Retrieval and an agent](#retrieval-augmented-replies-and-a-critique-and-revise-agent).
+
 Taken together: by the standard automatic metric, small models with an empathy prompt look more empathetic than people. The checks above suggest that much of this gap reflects what the judge rewards (long, explicitly sympathetic, statement-style replies) rather than better listening. For a social robot, where short replies and follow-up questions matter, an LLM judge should be validated against human ratings and controlled for length before it is used to choose prompts or models.
 
 ## Results
@@ -84,6 +86,45 @@ Brackets are bootstrap 95% confidence intervals. Replies that ask a question sco
 
 The two measures agree on the effect of the prompt (every empathic condition scores higher than its plain condition on both). They disagree about people: the rank correlation between the two orderings of the seven systems is 0.58, and most of the disagreement is about the human listeners. Each prompted model also has its own style. SmolLM2 and Qwen-0.5B answer the empathic prompt with sympathy, while Qwen-1.5B also asks questions, which brings it closest to how human listeners reply.
 
+### Retrieval-augmented replies and a critique-and-revise agent
+
+The results above show what small models get wrong: long, sympathetic statements where human listeners write short replies that ask about the other person. This part tests two standard ways of fixing that with a language model, retrieval-augmented generation (RAG) and a tool-using agent, and measures them with the empathy-mechanism model instead of only the LLM judge. Code: [`src/rag/`](src/rag/); results: [`results/rag/`](results/rag/).
+
+**Retrieval.** The knowledge base is the opening turn and first listener reply of 18,585 conversations from the EmpatheticDialogues *training* split (the 192 study conversations come from the test split, and a check in the code makes sure none of them is in the corpus). The speaker's turn is the query. A retrieved conversation counts as a hit when it has the same one of 32 emotion labels, because a reply to the same kind of situation is the most useful example. The retriever is chosen on the validation split and reported on the test split (every test conversation is a query):
+
+| retriever | precision@5 | MRR | nDCG@5 | same valence@5 | ms per query |
+|---|---:|---:|---:|---:|---:|
+| random | 0.031 | 0.071 | 0.032 | | |
+| BM25, written from scratch on a sparse matrix | 0.201 | 0.334 | 0.207 | 0.568 | 0.30 |
+| TF-IDF uni- and bigrams | 0.183 | 0.308 | 0.188 | 0.562 | 0.32 |
+| **sentence embeddings (all-MiniLM-L6-v2)** | **0.266** | **0.412** | **0.275** | **0.639** | 0.59 |
+| hybrid (reciprocal rank fusion of BM25 and embeddings) | 0.257 | 0.398 | 0.262 | 0.625 | 1.01 |
+
+Embeddings find a same-emotion situation in the top 5 more than 8 times as often as chance; fusing them with BM25 does not help here. Query times are measured on Colab with a T4 after the index is built; embedding the whole corpus takes 37 s, BM25 indexing 0.3 s.
+
+**Agent.** The agent has three tools: `retrieve_examples` (the embedding retriever, 3 examples), `score_empathy` (EmpathyNet, the model from the section above) and `count_words`. After a first draft it scores the draft and, if explorations are below 0.6, warmth (emotional reactions plus interpretations) is below 0.6, or the reply is over 40 words, it gives the model specific feedback ("Ask one gentle, open question about how they feel or what happened") and asks for a revision, at most twice. The control loop is a fixed policy rather than free-form tool calling, because a 1.5B model does not choose tools reliably, and every tool call is logged ([example traces](results/rag/traces_sample.jsonl)). To keep the agent from being graded by the model it optimises, **EPITOME is split by post into two halves**: the agent's tool is trained on one half, and the replies are scored by a 3-seed ensemble trained on the other half.
+
+**Results** (Qwen2.5-1.5B-Instruct with the empathic system prompt, greedy decoding, the same 192 conversations as above; Phi-3.5 judge as in the main study):
+
+| system | explorations (0-2) | emotional reactions | interpretations | sum of mechanisms [95% CI] | words | asks a question | judge empathy (1-5) | LLM calls per reply |
+|---|---:|---:|---:|---|---:|---:|---:|---:|
+| human listener | 0.89 | 0.35 | 0.33 | 1.57 [1.47, 1.67] | 10.9 | 53% | 3.95 | |
+| empathic prompt | 0.75 | 0.55 | 0.18 | 1.48 [1.37, 1.60] | 31.9 | 45% | **4.94** | 1 |
+| + 3 random human examples | 0.97 | 0.34 | 0.21 | 1.52 [1.42, 1.63] | 23.4 | 58% | 4.85 | 1 |
+| + 3 retrieved human examples (RAG) | 1.06 | 0.37 | 0.19 | 1.62 [1.51, 1.74] | 21.7 | 62% | 4.86 | 1 |
+| agent without retrieval | 1.23 | 0.54 | 0.23 | **1.99** [1.86, 2.11] | 26.7 | 73% | 4.87 | 2.5 |
+| agent (RAG + critique and revise) | **1.25** | 0.46 | 0.20 | 1.91 [1.80, 2.02] | 23.2 | **75%** | 4.80 | 2.4 |
+
+Paired Wilcoxon tests over the 192 conversations ([`summary.json`](results/rag/summary.json)):
+
+- **RAG makes replies shorter and more exploring.** Compared with the empathic prompt alone, RAG adds 0.31 to explorations (p = 5e-5) and removes 10 words per reply (p = 1e-24). The judge lowers its score by 0.08 (p = 3e-4).
+- **Most of that comes from seeing human replies at all, not from retrieval.** Against random human examples, retrieved ones change explorations by +0.09 (p = 0.13) and the judge score by +0.005 (p = 0.85); they only make replies 1.7 words shorter (p = 0.01). Retrieval that finds the right emotion is measurably better at retrieval, but the generator does not use that extra relevance much. The model never copied an example: the average word overlap with the closest retrieved reply is 0.08, and no reply overlaps by more than 0.6.
+- **The agent loop is what moves the mechanisms.** Over RAG alone it adds 0.28 to the mechanism sum (p = 2e-6). 77% of replies were revised at least once (1.4 revisions on average, 5.8 tool calls), which costs 2.4 times the generation time (0.40 vs 0.17 GPU-seconds per reply on a T4). With the loop, retrieval no longer adds to the mechanisms (agent vs agent without retrieval: -0.08, p = 0.18) but keeps replies 3.6 words shorter (p = 1e-5).
+- **The evaluation disagrees with itself again.** By the held-out empathy-mechanism model the agent is the best system and beats the human listeners. By the LLM judge it is the worst model system and the empathic prompt is best. This is finding 7 seen from the other side: the judge does not reward exploration.
+- **The agent can oscillate.** In the traces, asking for a question sometimes removes the acknowledgement, and asking for the acknowledgement back removes the question; the agent keeps its last revision, which is not always its best (see item 96 in the [traces](results/rag/traces_sample.jsonl), where explorations went from 1.9 to 0.0). Keeping the best-scoring draft, or giving all feedback at once, are the obvious next steps.
+
+The empathic-prompt condition reproduces the main study's numbers for this model exactly (4.94 judge empathy, 31.9 words, 44.8% questions), so the new conditions are directly comparable with the tables above.
+
 ### Examples
 
 A typical case (situation label: afraid). The human listener notices the mixed feeling; all six model replies treat the turn as purely positive and are rated higher by the judge.
@@ -143,6 +184,10 @@ src/
     apply.py        scores every reply in the study (3-seed ensemble)
     analyze.py      judge vs mechanisms: correlations, partial correlations, regression
     report.py       cross-validation table and figure
+  rag/              retrieval-augmented replies and a critique-and-revise agent
+    retrieval.py    BM25 (from scratch), TF-IDF, sentence embeddings, reciprocal rank fusion, ranking metrics
+    agent.py        prompts, tools, revision policy and the agent loop with traces
+    run.py          retrieval benchmark, two EPITOME critics on disjoint halves, generation, scoring
 tests/              unit tests (masking, shapes, overfitting a tiny batch, statistics helpers)
 results/            summary tables, figures and examples
 run_all.sh          full pipeline
@@ -165,6 +210,13 @@ python -m src.epitome.apply      # needs the replies from run_all.sh, about 10 m
 python -m src.epitome.analyze
 python -m src.epitome.report
 python -m pytest tests/
+```
+
+The retrieval and agent experiment needs a GPU (about 25 minutes on a free Colab T4, including the judge):
+
+```bash
+pip install sentence-transformers
+python -m src.rag.run            # writes results/rag/
 ```
 
 I re-ran the full pipeline on a free Colab T4 for this extension, and it reproduced every number in the main results table exactly. This regenerates the per-item files (`items.csv`, `replies.jsonl`, `judgements.csv`, `emotion_check.csv`, about 650 KB in total, not committed) as well as the tables and figures in `results/`. Decoding is greedy, so the replies are deterministic for a given model version. `python -m src.figures` redraws the figures from the committed tables without a GPU.
