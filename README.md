@@ -125,6 +125,21 @@ Paired Wilcoxon tests over the 192 conversations ([`summary.json`](results/rag/s
 
 The empathic-prompt condition reproduces the main study's numbers for this model exactly (4.94 judge empathy, 31.9 words, 44.8% questions), so the new conditions are directly comparable with the tables above.
 
+#### The same agent in LangChain and LangGraph
+
+[`src/rag/lc_agent.py`](src/rag/lc_agent.py) rebuilds the agent with LangChain and LangGraph: the three tools (`retrieve_examples`, `score_empathy`, `count_words`) are LangChain tools, the local model is wrapped as a LangChain chat model, and the loop is a LangGraph state graph (retrieve, draft, critique, then revise and critique again until the policy is satisfied or the revision limit is reached). Each step is recorded in the graph state, so the trace has the same form as the hand-written agent's.
+
+The tests ([`tests/test_lc_agent.py`](tests/test_lc_agent.py)) run both agents on a scripted model and check that they give the same replies, revisions and tool steps, with and without retrieval. On the real model (Qwen2.5-1.5B-Instruct, greedy decoding, the 192 conversations, Colab T4, [`langgraph_check.json`](results/rag/langgraph_check.json)):
+
+| run | same final reply as the LangGraph agent | mean words | seconds |
+|---|---:|---:|---:|
+| hand-written agent, 16 prompts per call | 87% | 23.2 | 77 |
+| hand-written agent, one prompt per call | **100%** | 23.0 | 430 |
+| LangGraph agent, one prompt per call | | 23.0 | 452 |
+
+- **The LangGraph version is the same agent.** With one prompt per call it gives exactly the same final reply as the hand-written agent in all 192 conversations (1.42 revisions on average), and the framework adds 5% to the run time.
+- **Batching, not the framework, changes replies.** Batching 16 prompts changes 13% of final replies, because padding changes the GPU arithmetic enough to flip a greedy choice now and then; the hand-written agent differs from itself by the same 13%. The framework's cost is that the graph handles one conversation at a time: here 5.9 times slower than the batched hand-written loop. Batching across conversations would need LangGraph's batch API or a model server.
+
 ### Examples
 
 A typical case (situation label: afraid). The human listener notices the mixed feeling; all six model replies treat the turn as purely positive and are rated higher by the judge.
@@ -215,8 +230,9 @@ python -m pytest tests/
 The retrieval and agent experiment needs a GPU (about 25 minutes on a free Colab T4, including the judge):
 
 ```bash
-pip install sentence-transformers
+pip install sentence-transformers langchain-core langgraph
 python -m src.rag.run            # writes results/rag/
+python -m src.rag.lc_check       # LangGraph agent against the hand-written one
 ```
 
 I re-ran the full pipeline on a free Colab T4 for this extension, and it reproduced every number in the main results table exactly. This regenerates the per-item files (`items.csv`, `replies.jsonl`, `judgements.csv`, `emotion_check.csv`, about 650 KB in total, not committed) as well as the tables and figures in `results/`. Decoding is greedy, so the replies are deterministic for a given model version. `python -m src.figures` redraws the figures from the committed tables without a GPU.
