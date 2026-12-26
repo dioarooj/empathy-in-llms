@@ -1,0 +1,20 @@
+{
+  "llm": "Qwen/Qwen2.5-1.5B-Instruct",
+  "items": 192,
+  "identical_final_replies": {
+    "LangGraph vs hand, one by one": 1.0,
+    "LangGraph vs hand, batched": 0.8698,
+    "hand one by one vs hand batched": 0.8698
+  },
+  "mean_words": {
+    "hand, batched": 23.16,
+    "hand, one by one": 22.96,
+    "LangGraph": 22.96
+  },
+  "seconds_t4": {
+    "hand, batched": 77.0,
+    "hand, one by one": 429.8,
+    "LangGraph": 451.9
+  },
+  "langgraph_mean_revisions": 1.417
+}
